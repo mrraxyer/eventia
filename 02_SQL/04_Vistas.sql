@@ -1,0 +1,135 @@
+﻿-- Opciones con las que SQL Server guarda cada objeto; sin QUOTED_IDENTIFIER ON un SP falla
+-- al escribir en tablas con índice filtrado (Cliente).
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+/* =====================================================================
+   04_Vistas.sql — Vistas de consulta de Eventia
+   Requiere 01_CrearBase.sql y 02_CrearTablas.sql. Los permisos SELECT están en 10_Seguridad.sql.
+   ===================================================================== */
+USE Eventia;
+GO
+
+/* ---------------------------------------------------------------------
+   vw_SaldoReservacion
+   Cuánto se ha pagado y cuánto falta de cada reservación. Base de las
+   demás vistas para que el saldo se calcule en un solo lugar.
+   - Solo cuentan Anticipo y Liquidacion: el depósito en garantía y los
+     cargos por daños no forman parte del total de la reservación.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_SaldoReservacion
+AS
+SELECT r.id_reservacion,
+       r.total,
+       CAST(ISNULL(p.pagado, 0) AS DECIMAL(12,2))           AS pagado,
+       CAST(r.total - ISNULL(p.pagado, 0) AS DECIMAL(12,2)) AS saldo
+FROM dbo.Reservacion AS r
+OUTER APPLY (
+    SELECT SUM(pg.monto) AS pagado
+    FROM dbo.Pago AS pg
+    WHERE pg.id_reservacion = r.id_reservacion
+      AND pg.tipo_pago IN ('Anticipo', 'Liquidacion')
+) AS p;
+GO
+
+/* ---------------------------------------------------------------------
+   vw_ResumenInicio
+   Una sola fila con los indicadores de la pantalla de Inicio:
+   - eventos_mes:       reservaciones no canceladas cuyo evento cae en el mes actual.
+   - entregas_semana:   reservaciones no canceladas que se entregan esta semana
+                        (lunes a domingo, sin depender de SET DATEFIRST).
+   - saldos_pendientes: reservaciones vivas (ni Cancelada ni Cerrada, es_final = 0)
+                        a las que todavía les falta dinero.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_ResumenInicio
+AS
+WITH limites AS (
+    SELECT DATEFROMPARTS(YEAR(h.hoy), MONTH(h.hoy), 1)                    AS inicio_mes,
+           -- 1900-01-01 fue lunes: el residuo da los días desde el lunes.
+           DATEADD(DAY, -(DATEDIFF(DAY, '19000101', h.hoy) % 7), h.hoy) AS inicio_semana
+    FROM (SELECT CAST(SYSDATETIME() AS DATE) AS hoy) AS h
+)
+SELECT
+    (SELECT COUNT(*)
+     FROM dbo.Reservacion AS r
+     WHERE r.id_estado_reservacion <> 7
+       AND r.fecha_evento >= l.inicio_mes
+       AND r.fecha_evento <  DATEADD(MONTH, 1, l.inicio_mes))    AS eventos_mes,
+    (SELECT COUNT(*)
+     FROM dbo.Reservacion AS r
+     WHERE r.id_estado_reservacion <> 7
+       AND r.fecha_entrega >= l.inicio_semana
+       AND r.fecha_entrega <  DATEADD(DAY, 7, l.inicio_semana)) AS entregas_semana,
+    (SELECT COUNT(*)
+     FROM dbo.Reservacion AS r
+     JOIN dbo.EstadoReservacion  AS e ON e.id_estado_reservacion = r.id_estado_reservacion
+     JOIN dbo.vw_SaldoReservacion AS s ON s.id_reservacion = r.id_reservacion
+     WHERE e.es_final = 0
+       AND s.saldo > 0)                                          AS saldos_pendientes
+FROM limites AS l;
+GO
+
+/* ---------------------------------------------------------------------
+   vw_ProximosEventos
+   Eventos de hoy en adelante que no están cancelados, con el texto del
+   chip de estado para la pantalla de Inicio.
+   - estado_texto es el nombre del estado, salvo una Confirmada a la que
+     le falta dinero y se entrega en 2 días o menos: ahí dice
+     "Saldo pendiente" para que Ventas la cobre antes de entregar.
+   Sin ORDER BY (una vista no lo garantiza): la app ordena por fecha_evento.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_ProximosEventos
+AS
+SELECT r.id_reservacion,
+       r.folio,
+       c.nombre + N' ' + c.apellidos AS cliente,
+       t.nombre                      AS tipo_evento,
+       r.fecha_evento,
+       r.fecha_entrega,
+       r.id_estado_reservacion,
+       s.saldo,
+       CASE
+           WHEN r.id_estado_reservacion = 2
+            AND s.saldo > 0
+            AND DATEDIFF(DAY, CAST(SYSDATETIME() AS DATE), r.fecha_entrega) <= 2
+               THEN N'Saldo pendiente'
+           ELSE e.nombre
+       END AS estado_texto
+FROM dbo.Reservacion          AS r
+JOIN dbo.Cliente              AS c ON c.id_cliente            = r.id_cliente
+JOIN dbo.TipoEvento           AS t ON t.id_tipo_evento        = r.id_tipo_evento
+JOIN dbo.EstadoReservacion    AS e ON e.id_estado_reservacion = r.id_estado_reservacion
+JOIN dbo.vw_SaldoReservacion  AS s ON s.id_reservacion        = r.id_reservacion
+WHERE r.id_estado_reservacion <> 7
+  AND r.fecha_evento >= CAST(SYSDATETIME() AS DATE);
+GO
+
+/* ---------------------------------------------------------------------
+   vw_MasRentados (reporte 2)
+   Artículos y paquetes con cuántas reservaciones no canceladas los
+   incluyen, cuántas piezas se rentaron y cuánto dejaron. El top 10 lo
+   saca la consulta: SELECT TOP (10) ... ORDER BY reservaciones DESC.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_MasRentados
+AS
+SELECT N'Artículo' AS tipo, a.nombre,
+       COUNT(DISTINCT d.id_reservacion) AS reservaciones,
+       SUM(d.cantidad) AS piezas,
+       SUM(d.importe) AS ingreso
+FROM dbo.DetalleReservacion AS d
+JOIN dbo.Articulo           AS a ON a.id_articulo    = d.id_articulo
+JOIN dbo.Reservacion        AS r ON r.id_reservacion = d.id_reservacion
+WHERE r.id_estado_reservacion <> 7
+GROUP BY a.nombre
+UNION ALL
+SELECT N'Paquete', p.nombre,
+       COUNT(DISTINCT rp.id_reservacion),
+       SUM(rp.cantidad),
+       SUM(rp.importe)
+FROM dbo.ReservacionPaquete AS rp
+JOIN dbo.Paquete            AS p ON p.id_paquete     = rp.id_paquete
+JOIN dbo.Reservacion        AS r ON r.id_reservacion = rp.id_reservacion
+WHERE r.id_estado_reservacion <> 7
+GROUP BY p.nombre;
+GO
