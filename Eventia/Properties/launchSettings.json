@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Eventia": {
+      "commandName": "Project"
+    },
+    "Galería (Debug)": {
+      "commandName": "Project",
+      "commandLineArgs": "galeria"
+    }
+  }
+}
