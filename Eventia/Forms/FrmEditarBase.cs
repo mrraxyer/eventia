@@ -243,6 +243,7 @@ namespace Eventia.Forms
             if (!Confirmar()) return;
 
             BtnGuardar.Enabled = BtnCancelar.Enabled = false;
+            string texto = BtnGuardar.Text;
             BtnGuardar.Text = "Guardando…";
             try
             {
@@ -255,7 +256,7 @@ namespace Eventia.Forms
             }
             finally
             {
-                BtnGuardar.Text = "Guardar";
+                BtnGuardar.Text = texto;
                 BtnGuardar.Enabled = BtnCancelar.Enabled = true;
             }
         }
