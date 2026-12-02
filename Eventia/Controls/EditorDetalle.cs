@@ -88,7 +88,6 @@ namespace Eventia.Controls
             btnQuitar.Click += (_, _) => Quitar();
             grid.KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete) Quitar(); };
             Lineas.RowChanged += (_, _) => Cambio?.Invoke(this, EventArgs.Empty);
-            Lineas.RowDeleted += (_, _) => Cambio?.Invoke(this, EventArgs.Empty);
 
             Controls.AddRange(new Control[] { lblArticulo, lblCantidad, lblPrecio, Articulo, Cantidad, Precio, btnAgregar, ErrorArticulo, tarjeta, btnQuitar });
         }
@@ -244,8 +243,10 @@ namespace Eventia.Controls
 
         private void Quitar()
         {
-            if (grid.CurrentRow?.DataBoundItem is DataRowView f) f.Row.Delete();
+            if (!(grid.CurrentRow?.DataBoundItem is DataRowView f)) return;
+            f.Row.Delete();
             Lineas.AcceptChanges();
+            Cambio?.Invoke(this, EventArgs.Empty);
         }
 
         private void ConfigurarColumnas()
