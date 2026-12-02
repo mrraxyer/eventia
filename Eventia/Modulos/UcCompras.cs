@@ -160,6 +160,7 @@ namespace Eventia.Modulos
                 grid.Columns["estado"].HeaderText = "Estado";
                 EstiloGrid.Dinero(grid.Columns["total"], "Total");
             }
+            if (grid.CurrentCell == null && grid.Rows.Count > 0) grid.CurrentCell = grid.Rows[0].Cells["folio"];
             foreach (DataGridViewRow fila in grid.Rows)
                 if (fila.DataBoundItem is DataRowView f && (int)f["id_compra"] == idSeleccionar)
                     grid.CurrentCell = fila.Cells["folio"];

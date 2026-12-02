@@ -30,7 +30,7 @@ namespace Eventia.Forms
             this.idReservacion = idReservacion;
             Titulo = $"Recolectar {folio}";
             var datos = AgregarPestana("Conteo");
-            datos.Controls.Add(new Label { Text = detalle, AutoSize = true, ForeColor = Tema.Gris, Location = new Point(Celda(0, 0).X - 2, 8) });
+            datos.Controls.Add(new Label { Text = detalle, AutoSize = true, MaximumSize = new Size(Celda(0, 0, columnas: 2).Width, 0), ForeColor = Tema.Gris, Location = new Point(Celda(0, 0).X - 2, 8) });
 
             var celda = Celda(0, 0, columnas: 2, filas: 4);
             var marco = new PanelRedondeado { Radio = 18, Padding = new Padding(12), AutoScroll = true, Bounds = new Rectangle(celda.X, celda.Y + 36, celda.Width, celda.Height - 36) };

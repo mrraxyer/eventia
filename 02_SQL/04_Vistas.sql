@@ -17,13 +17,14 @@ GO
    demás vistas para que el saldo se calcule en un solo lugar.
    - Solo cuentan Anticipo y Liquidacion: el depósito en garantía y los
      cargos por daños no forman parte del total de la reservación.
+   - Una reservación Cancelada ya no debe nada: su saldo es 0.
    --------------------------------------------------------------------- */
 CREATE OR ALTER VIEW dbo.vw_SaldoReservacion
 AS
 SELECT r.id_reservacion,
        r.total,
        CAST(ISNULL(p.pagado, 0) AS DECIMAL(12,2))           AS pagado,
-       CAST(r.total - ISNULL(p.pagado, 0) AS DECIMAL(12,2)) AS saldo
+       CAST(IIF(r.id_estado_reservacion = 7, 0, r.total - ISNULL(p.pagado, 0)) AS DECIMAL(12,2)) AS saldo
 FROM dbo.Reservacion AS r
 OUTER APPLY (
     SELECT SUM(pg.monto) AS pagado

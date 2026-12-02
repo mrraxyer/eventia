@@ -156,6 +156,8 @@ namespace Eventia.Modulos
                 gridReservaciones.Columns["estado"].AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
                 EstiloGrid.Dinero(gridReservaciones.Columns["saldo"], "Saldo");
             }
+            if (gridReservaciones.CurrentCell == null && gridReservaciones.Rows.Count > 0)
+                gridReservaciones.CurrentCell = gridReservaciones.Rows[0].Cells["folio"];
             if (idSeleccionar != null)
                 foreach (DataGridViewRow fila in gridReservaciones.Rows)
                     if (fila.DataBoundItem is DataRowView f && (int)f["id_reservacion"] == idSeleccionar)

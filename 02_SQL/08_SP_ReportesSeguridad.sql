@@ -52,7 +52,7 @@ BEGIN
     SET NOCOUNT ON;
     SELECT TOP (20)
            r.fecha_evento,
-           DATENAME(WEEKDAY, r.fecha_evento) AS dia,
+           FORMAT(r.fecha_evento, 'dddd', 'es-MX') AS dia,
            COUNT(*) AS reservaciones,
            SUM(r.num_invitados) AS invitados,
            SUM(r.total) AS importe

@@ -58,7 +58,7 @@ namespace Eventia.Modulos
             var barra = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 52, FlowDirection = FlowDirection.RightToLeft };
             if (accion != null)
             {
-                btnAccion = new BotonPill { Text = accion, Size = new Size(TextRenderer.MeasureText(accion, Tema.TextoMedio).Width + 44, 40) };
+                btnAccion = new BotonPill { Text = accion, Size = new Size(TextRenderer.MeasureText(accion, Tema.TextoMedio).Width + 44, 40), Margin = Padding.Empty };
                 btnAccion.Click += async (_, _) => await AccionAsync();
                 barra.Controls.Add(btnAccion);
                 grid.CellDoubleClick += async (_, e) => { if (e.RowIndex >= 0) await AccionAsync(); };

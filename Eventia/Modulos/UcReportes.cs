@@ -141,6 +141,7 @@ namespace Eventia.Modulos
             tarjeta.Controls.Add(grid);
 
             var acciones = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, Padding = new Padding(0, 12, 0, 0) };
+            btnGenerar.Margin = Padding.Empty;
             btnExportar.Margin = new Padding(8, 0, 0, 0);
             acciones.Controls.AddRange(new Control[] { btnGenerar, btnExportar, lblResumen });
 

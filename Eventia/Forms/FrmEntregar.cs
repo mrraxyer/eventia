@@ -27,7 +27,7 @@ namespace Eventia.Forms
             this.idReservacion = idReservacion;
             Titulo = $"Entregar {folio}";
             var datos = AgregarPestana("Entrega");
-            datos.Controls.Add(new Label { Text = detalle, AutoSize = true, ForeColor = Tema.Gris, Location = new Point(Celda(0, 0).X - 2, 8) });
+            datos.Controls.Add(new Label { Text = detalle, AutoSize = true, MaximumSize = new Size(Celda(0, 0, columnas: 2).Width, 0), ForeColor = Tema.Gris, Location = new Point(Celda(0, 0).X - 2, 8) });
             lstVehiculo = AgregarLista(datos, "Camioneta", 0, 1, obligatorio: true, columnas: 2);
 
             var celda = Celda(0, 2, columnas: 2, filas: 3);
