@@ -40,7 +40,7 @@ bases y logins (sysadmin; tu usuario de Windows suele serlo en una
 instalación local).
 
 
-3. EJECUTAR LOS SCRIPTS (carpeta 02_SQL, en orden 01 → 12)
+3. EJECUTAR LOS SCRIPTS (carpeta 02_SQL, en orden 01 → 15)
 ---------------------------------------------------------
 ATENCIÓN: 01_CrearBase.sql BORRA la base Eventia si ya existe y la crea
 de nuevo vacía.
@@ -57,9 +57,12 @@ de nuevo vacía.
   10_Seguridad.sql             Logins, roles, GRANT/DENY/REVOKE y demostración
   11_DatosDemo.sql             Datos y usuarios de prueba
   12_Verificacion.sql          Comprueba que todo quedó instalado
+  13_Alter_Constraints.sql     8 ALTER TABLE que conservan los datos
+  14_Consultas.sql             26 consultas de la Unidad 2 (solo lee)
+  15_Pruebas.sql               25 casos de prueba; todos se deshacen
 
-Opción A — SSMS: abre cada archivo en orden y presiona F5. Al final,
-12_Verificacion.sql debe imprimir "Verificación completa".
+Opción A — SSMS: abre cada archivo en orden y presiona F5. 12_Verificacion.sql
+debe imprimir "Verificación completa" y 15_Pruebas.sql "25 de 25".
 
 Opción B — consola (cmd), desde la carpeta del proyecto:
 
@@ -68,9 +71,10 @@ Opción B — consola (cmd), desde la carpeta del proyecto:
   (Cambia "localhost" por tu instancia, por ejemplo localhost\SQLEXPRESS.
    -E usa tu usuario de Windows; -f 65001 lee los archivos como UTF-8.)
 
-Los scripts 03 a 12 se pueden volver a ejecutar sin borrar nada.
+Los scripts 03 a 15 se pueden volver a ejecutar sin borrar nada, menos
+13_Alter_Constraints.sql, que se ejecuta una sola vez.
 11_DatosDemo.sql calcula las fechas de las reservaciones de ejemplo a
-partir del día en que se ejecuta; vuelve a correr 01 a 12 para tener
+partir del día en que se ejecuta; vuelve a correr 01 a 15 para tener
 datos "frescos".
 
 
@@ -130,8 +134,22 @@ Datos de ejemplo para recorrer el flujo completo:
   EV-DEMO-0006  Entregada    → Entregas › Por recolectar, luego Cerrar en Pagos
   EV-DEMO-0005  Cancelada
 
+El resto (EV-DEMO-0007 a 0040 y CO-DEMO-0001 a 0010) da volumen para
+consultas y reportes, con eventos en varios meses. Incluye a propósito
+clientes sin reservaciones, artículos sin rentar, registros inactivos y
+valores límite. 12_Verificacion.sql muestra el conteo por tabla contra
+el mínimo.
 
-7. SI ALGO FALLA
+
+7. DOCUMENTACIÓN (carpeta Docs)
+-------------------------------
+  DocumentoTecnico.pdf    Diseño, reglas, objetos SQL, transacciones y arquitectura
+  ManualUsuario.pdf       Uso de cada sección
+  CasosPrueba.pdf         Resultados y evidencia de las pruebas
+  DER.jpg, DiccionarioDatos.pdf, MatrizPermisos.pdf
+
+
+8. SI ALGO FALLA
 ----------------
 - "Login failed for user 'eventia_login'": falta la autenticación mixta
   (paso 2) o la contraseña de appsettings.json no coincide con la del script.

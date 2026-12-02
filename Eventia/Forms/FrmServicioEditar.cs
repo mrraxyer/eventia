@@ -21,7 +21,7 @@ namespace Eventia.Forms
             lstPuesto = AgregarLista(datos, "Puesto que lo presta", 1, 0);
             lstUnidad = AgregarLista(datos, "Se cobra por", 0, 1, obligatorio: true);
             numPrecio = AgregarNumero(datos, "Precio ($)", 1, 1, decimales: 2, minimo: 0, maximo: 999999);
-            txtDescripcion = AgregarCampo(datos, "Descripción", 0, 2, maximo: 200, columnas: 2);
+            txtDescripcion = AgregarCampo(datos, "Descripción", 0, 2, maximo: 400, columnas: 2);
             Dimensionar(3);
         }
 

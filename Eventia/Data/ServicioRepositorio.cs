@@ -9,7 +9,7 @@ namespace Eventia.Data
     public static class ServicioRepositorio
     {
         /// <summary>Valores permitidos por CK_Servicio_unidad.</summary>
-        public static readonly string[] Unidades = { "evento", "hora", "persona" };
+        public static readonly string[] Unidades = { "evento", "hora", "persona", "dia" };
 
         public static Task<DataTable> ListarAsync(string? filtro, bool soloActivos) =>
             Db.ConsultarAsync("dbo.usp_ServicioListar",
@@ -35,7 +35,7 @@ namespace Eventia.Data
             Db.P("@id_servicio", SqlDbType.Int, s.IdServicio == 0 ? (object?)null : s.IdServicio),
             Db.P("@id_puesto", SqlDbType.Int, s.IdPuesto),
             Db.P("@nombre", SqlDbType.NVarChar, s.Nombre, 100),
-            Db.P("@descripcion", SqlDbType.NVarChar, s.Descripcion, 300),
+            Db.P("@descripcion", SqlDbType.NVarChar, s.Descripcion, 500),
             Db.P("@unidad", SqlDbType.NVarChar, s.Unidad, 20),
             Db.Dinero("@precio", s.Precio)));
 

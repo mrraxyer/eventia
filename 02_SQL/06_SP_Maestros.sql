@@ -672,7 +672,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_ServicioGuardar
     @id_servicio INT           = NULL,
     @id_puesto   INT           = NULL,
     @nombre      NVARCHAR(100),
-    @descripcion NVARCHAR(300) = NULL,
+    @descripcion NVARCHAR(500) = NULL,
     @unidad      NVARCHAR(20),
     @precio      DECIMAL(10,2)
 AS
@@ -681,10 +681,10 @@ BEGIN
     SET @nombre      = NULLIF(LTRIM(RTRIM(@nombre)), N'');
     SET @descripcion = NULLIF(LTRIM(RTRIM(@descripcion)), N'');
 
-    IF @nombre IS NULL OR LEN(@nombre) > 60 OR LEN(@descripcion) > 200
-        THROW 50050, N'Escribe un nombre de hasta 60 caracteres y una descripción de hasta 200.', 1;
-    IF @unidad IS NULL OR @unidad NOT IN (N'evento', N'hora', N'persona')
-        THROW 50051, N'La unidad debe ser evento, hora o persona.', 1;
+    IF @nombre IS NULL OR LEN(@nombre) > 60 OR LEN(@descripcion) > 400
+        THROW 50050, N'Escribe un nombre de hasta 60 caracteres y una descripción de hasta 400.', 1;
+    IF @unidad IS NULL OR @unidad NOT IN (N'evento', N'hora', N'persona', N'dia')
+        THROW 50051, N'La unidad debe ser evento, hora, persona o dia.', 1;
     IF @precio IS NULL OR @precio <= 0
         THROW 50052, N'El precio debe ser mayor que cero.', 1;
     IF @id_puesto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Puesto WHERE id_puesto = @id_puesto AND activo = 1)

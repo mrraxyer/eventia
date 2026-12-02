@@ -19,6 +19,7 @@ SET NOCOUNT ON;
 DECLARE @esperados TABLE (nombre SYSNAME, tipo CHAR(2));
 INSERT INTO @esperados VALUES
     ('vw_SaldoReservacion', 'V'), ('vw_ResumenInicio', 'V'), ('vw_ProximosEventos', 'V'), ('vw_MasRentados', 'V'),
+    ('vw_InventarioDisponible', 'V'), ('vw_PagosPorReservacion', 'V'),
     ('fn_TotalGastadoCliente', 'FN'), ('fn_PatronBusqueda', 'FN'), ('fn_DisponibleArticulo', 'FN'), ('fn_Configuracion', 'FN'),
     ('fn_SaldoReservacion', 'FN'), ('fn_DepositoPagado', 'FN'), ('fn_EsGerente', 'FN'), ('fn_ClasificacionCliente', 'FN'),
     ('fn_ReembolsoCancelacion', 'IF'),
@@ -90,8 +91,27 @@ LEFT JOIN sys.database_permissions AS p ON p.grantee_principal_id = r.principal_
 WHERE r.type = 'R' AND r.name LIKE 'rol[_]%'
 GROUP BY r.name, r.principal_id
 ORDER BY r.name;
-IF (SELECT COUNT(*) FROM sys.database_principals WHERE type = 'R' AND name IN ('rol_admin', 'rol_gerente', 'rol_ventas', 'rol_almacen')) <> 4
+IF (SELECT COUNT(*) FROM sys.database_principals WHERE type = 'R' AND name IN ('rol_admin', 'rol_gerente', 'rol_ventas', 'rol_almacen', 'rol_consulta')) <> 5
     THROW 50999, N'Faltan los roles de base de datos: ejecuta 10_Seguridad.sql.', 1;
+
+/* 6. Volumen de datos demo (§6 de la rúbrica): todas las filas deben decir "Sí". */
+SELECT v.tabla, v.registros, v.minimo, IIF(v.registros >= v.minimo, N'Sí', N'NO') AS cumple
+FROM (VALUES
+    (N'Categoria',          (SELECT COUNT(*) FROM dbo.Categoria),          10),
+    (N'TipoEvento',         (SELECT COUNT(*) FROM dbo.TipoEvento),         10),
+    (N'MetodoPago',         (SELECT COUNT(*) FROM dbo.MetodoPago),         10),
+    (N'ZonaEntrega',        (SELECT COUNT(*) FROM dbo.ZonaEntrega),        10),
+    (N'Puesto',             (SELECT COUNT(*) FROM dbo.Puesto),             10),
+    (N'Servicio',           (SELECT COUNT(*) FROM dbo.Servicio),           10),
+    (N'Paquete',            (SELECT COUNT(*) FROM dbo.Paquete),            10),
+    (N'Vehiculo',           (SELECT COUNT(*) FROM dbo.Vehiculo),           10),
+    (N'Cliente',            (SELECT COUNT(*) FROM dbo.Cliente),            25),
+    (N'Articulo',           (SELECT COUNT(*) FROM dbo.Articulo),           30),
+    (N'Proveedor',          (SELECT COUNT(*) FROM dbo.Proveedor),          10),
+    (N'Empleado',           (SELECT COUNT(*) FROM dbo.Empleado),           10),
+    (N'Reservacion',        (SELECT COUNT(*) FROM dbo.Reservacion),        40),
+    (N'DetalleReservacion', (SELECT COUNT(*) FROM dbo.DetalleReservacion), 100)
+) AS v(tabla, registros, minimo);
 
 PRINT N'Verificación completa: objetos, datos base, usuarios de prueba y permisos en orden.';
 GO

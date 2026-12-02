@@ -133,3 +133,63 @@ JOIN dbo.Reservacion        AS r ON r.id_reservacion = rp.id_reservacion
 WHERE r.id_estado_reservacion <> 7
 GROUP BY p.nombre;
 GO
+
+/* ---------------------------------------------------------------------
+   vw_InventarioDisponible
+   Piezas de cada artículo activo en este momento: existencia, mantenimiento,
+   apartadas (sueltas y dentro de paquetes) y disponibles.
+   Para otras fechas se usa fn_DisponibleArticulo, con el mismo criterio: al
+   pasar fecha_recoleccion las piezas cuentan como disponibles, aunque la
+   reservación siga Entregada y falte recolectarlas.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_InventarioDisponible
+AS
+WITH vigentes AS (
+    SELECT r.id_reservacion
+    FROM dbo.Reservacion       AS r
+    JOIN dbo.EstadoReservacion AS e ON e.id_estado_reservacion = r.id_estado_reservacion
+    WHERE e.aparta_inventario = 1
+      AND r.fecha_entrega <= SYSDATETIME() AND r.fecha_recoleccion > SYSDATETIME()
+), apartado AS (
+    SELECT d.id_articulo, d.cantidad
+    FROM vigentes AS v
+    JOIN dbo.DetalleReservacion AS d ON d.id_reservacion = v.id_reservacion
+    UNION ALL
+    SELECT pa.id_articulo, rp.cantidad * pa.cantidad
+    FROM vigentes AS v
+    JOIN dbo.ReservacionPaquete AS rp ON rp.id_reservacion = v.id_reservacion
+    JOIN dbo.PaqueteArticulo    AS pa ON pa.id_paquete     = rp.id_paquete
+)
+SELECT a.id_articulo, a.sku, a.nombre AS articulo, c.nombre AS categoria, a.precio_renta,
+       a.existencia_total, a.existencia_mantenimiento,
+       ISNULL(x.apartadas, 0) AS apartadas,
+       a.existencia_total - a.existencia_mantenimiento - ISNULL(x.apartadas, 0) AS disponibles
+FROM dbo.Articulo  AS a
+JOIN dbo.Categoria AS c ON c.id_categoria = a.id_categoria
+LEFT JOIN (SELECT id_articulo, SUM(cantidad) AS apartadas FROM apartado GROUP BY id_articulo) AS x ON x.id_articulo = a.id_articulo
+WHERE a.activo = 1;
+GO
+
+/* ---------------------------------------------------------------------
+   vw_PagosPorReservacion
+   Una fila por reservación (también sin pagos) con lo cobrado y devuelto
+   por tipo de pago. El saldo sale de vw_SaldoReservacion.
+   --------------------------------------------------------------------- */
+CREATE OR ALTER VIEW dbo.vw_PagosPorReservacion
+AS
+SELECT r.id_reservacion, r.folio, c.nombre + N' ' + c.apellidos AS cliente, e.nombre AS estado,
+       COUNT(p.id_pago) AS num_pagos,
+       SUM(CASE WHEN p.tipo_pago = 'Anticipo'           THEN p.monto ELSE 0 END) AS anticipos,
+       SUM(CASE WHEN p.tipo_pago = 'Liquidacion'        THEN p.monto ELSE 0 END) AS liquidaciones,
+       SUM(CASE WHEN p.tipo_pago = 'Deposito'           THEN p.monto ELSE 0 END) AS depositos,
+       SUM(CASE WHEN p.tipo_pago = 'Cargo'              THEN p.monto ELSE 0 END) AS cargos,
+       SUM(CASE WHEN p.tipo_pago = 'Reembolso'          THEN p.monto ELSE 0 END) AS reembolsos,
+       SUM(CASE WHEN p.tipo_pago = 'DevolucionDeposito' THEN p.monto ELSE 0 END) AS depositos_devueltos,
+       s.total, s.saldo
+FROM dbo.Reservacion         AS r
+JOIN dbo.Cliente             AS c ON c.id_cliente            = r.id_cliente
+JOIN dbo.EstadoReservacion   AS e ON e.id_estado_reservacion = r.id_estado_reservacion
+JOIN dbo.vw_SaldoReservacion AS s ON s.id_reservacion        = r.id_reservacion
+LEFT JOIN dbo.Pago           AS p ON p.id_reservacion        = r.id_reservacion
+GROUP BY r.id_reservacion, r.folio, c.nombre, c.apellidos, e.nombre, s.total, s.saldo;
+GO

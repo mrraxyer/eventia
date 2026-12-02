@@ -179,6 +179,31 @@ DENY DELETE ON SCHEMA::dbo TO rol_admin, rol_gerente, rol_ventas, rol_almacen;
 DENY SELECT ON OBJECT::dbo.Usuario (contrasena_hash) TO rol_admin, rol_gerente, rol_ventas, rol_almacen, eventia_login;
 GO
 
+/* ---------------------------------------------------------------------
+   rol_consulta: solo lectura de catálogos y vistas (§8 de la rúbrica), sin
+   usuarios ni auditoría. La app no lo usa: su usuario no tiene login y se
+   prueba con EXECUTE AS. El DENY de EXECUTE cubre también los SP.
+   --------------------------------------------------------------------- */
+IF DATABASE_PRINCIPAL_ID(N'rol_consulta') IS NULL CREATE ROLE rol_consulta;
+IF USER_ID(N'eventia_consulta') IS NULL CREATE USER eventia_consulta WITHOUT LOGIN;
+ALTER ROLE rol_consulta ADD MEMBER eventia_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_SaldoReservacion     TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_ResumenInicio        TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_ProximosEventos      TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_MasRentados          TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_InventarioDisponible TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.vw_PagosPorReservacion  TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.Categoria   TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.TipoEvento  TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.ZonaEntrega TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.Servicio    TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.MetodoPago  TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.Puesto      TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.Articulo    TO rol_consulta;
+GRANT SELECT ON OBJECT::dbo.Paquete     TO rol_consulta;
+DENY INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::dbo TO rol_consulta;
+GO
+
 /* =====================================================================
    DEMOSTRACIÓN: EXECUTE AS USER / REVERT
    Se cambia de identidad dentro de la base para comprobar la matriz.
@@ -235,5 +260,28 @@ SELECT USER_NAME() AS usuario_efectivo,
        HAS_PERMS_BY_NAME(N'dbo.Auditoria', N'OBJECT', N'DELETE')                               AS borrar_auditoria,
        HAS_PERMS_BY_NAME(N'dbo.Usuario', N'OBJECT', N'SELECT', N'contrasena_hash', N'COLUMN') AS leer_hash;
 REVERT;
+
+PRINT N'--- Como eventia_consulta ---';
+EXECUTE AS USER = N'eventia_consulta';
+SELECT USER_NAME() AS usuario_efectivo,
+       HAS_PERMS_BY_NAME(N'dbo.vw_PagosPorReservacion', N'OBJECT', N'SELECT')    AS leer_vista,
+       HAS_PERMS_BY_NAME(N'dbo.Articulo', N'OBJECT', N'SELECT')                  AS leer_catalogo,
+       HAS_PERMS_BY_NAME(N'dbo.Articulo', N'OBJECT', N'UPDATE')                  AS modificar_catalogo,
+       HAS_PERMS_BY_NAME(N'dbo.usp_RegistrarReservacion', N'OBJECT', N'EXECUTE') AS registrar_reservacion,
+       HAS_PERMS_BY_NAME(N'dbo.Auditoria', N'OBJECT', N'SELECT')                 AS leer_auditoria;
+REVERT;
 PRINT N'Identidad restaurada: ' + USER_NAME();
 GO
+
+SELECT r.name AS rol, m.name AS miembro
+FROM sys.database_role_members AS rm
+JOIN sys.database_principals AS r ON r.principal_id = rm.role_principal_id
+JOIN sys.database_principals AS m ON m.principal_id = rm.member_principal_id
+WHERE r.name = 'db_owner';
+
+
+GRANT SELECT ON OBJECT::dbo.vw_InventarioDisponible TO rol_admin, rol_gerente, rol_ventas, rol_almacen;
+GRANT SELECT ON OBJECT::dbo.vw_PagosPorReservacion  TO rol_admin, rol_gerente, rol_ventas;
+GO
+SELECT TOP (5) * FROM dbo.vw_InventarioDisponible;
+SELECT TOP (5) * FROM dbo.vw_PagosPorReservacion;
