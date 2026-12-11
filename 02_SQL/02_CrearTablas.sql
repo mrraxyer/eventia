@@ -320,7 +320,7 @@ CREATE TABLE Reservacion (
                                                           AND CAST(fecha_entrega AS DATE) <= fecha_evento
                                                           AND CAST(fecha_recoleccion AS DATE) >= fecha_evento),
     CONSTRAINT CK_Reservacion_num_invitados        CHECK (num_invitados > 0),
-    CONSTRAINT CK_Reservacion_importes             CHECK (subtotal >= 0 AND costo_flete >= 0 AND deposito_garantia >= 0),
+    CONSTRAINT CK_Reservacion_importes             CHECK (subtotal > 0 AND costo_flete >= 0 AND deposito_garantia >= 0),
     CONSTRAINT CK_Reservacion_descuento_pct        CHECK (descuento_pct BETWEEN 0 AND 30),
     -- Un descuento mayor a 10 % exige quién lo autorizó
     CONSTRAINT CK_Reservacion_descuento_autorizado CHECK (descuento_pct <= 10 OR id_usuario_autoriza IS NOT NULL)

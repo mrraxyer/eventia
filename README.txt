@@ -40,7 +40,7 @@ bases y logins (sysadmin; tu usuario de Windows suele serlo en una
 instalación local).
 
 
-3. EJECUTAR LOS SCRIPTS (carpeta 02_SQL, en orden 01 → 15)
+3. EJECUTAR LOS SCRIPTS (carpeta 02_SQL, en orden 01 → 16)
 ---------------------------------------------------------
 ATENCIÓN: 01_CrearBase.sql BORRA la base Eventia si ya existe y la crea
 de nuevo vacía.
@@ -60,6 +60,7 @@ de nuevo vacía.
   13_Alter_Constraints.sql     8 ALTER TABLE que conservan los datos
   14_Consultas.sql             26 consultas de la Unidad 2 (solo lee)
   15_Pruebas.sql               25 casos de prueba; todos se deshacen
+  16_DemoRollback.sql          Demostración: anticipo + subtotal en 0 → ROLLBACK
 
 Opción A — SSMS: abre cada archivo en orden y presiona F5. 12_Verificacion.sql
 debe imprimir "Verificación completa" y 15_Pruebas.sql "25 de 25".
